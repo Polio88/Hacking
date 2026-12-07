@@ -1,0 +1,9 @@
+ Brevi Moduli - Very Easy
+
+ La aplicación nos da una clave pública RSA muy pequeña, cosa que la hace insegura. RSA funciona con un ńumero muy grande (n) el cuál sale de la multiplicación de dos números primos también grandes: n = p * q. La idea es factorizar ese número n para sacar los dos primos (es lo que nos pide el challenge). Tendremos que introducir 5 pares de primos para obtener la flag.
+
+ Para desencriptar la clave pública usaremos Crypto y Sage (librerias de python).
+
+Con factor(key.n) sacaremos los dos primos (p y q). El challenge no va más allá, pero teniendo los números primos podríamos construir la clave privada correspondiente. Esto se haría con un valor e (casi siempre es 65537) y un valor d  que se calcula con el inverso de phi(n) --> [(p-1)*(q-1)]. Con n, e, d, p y q podemos construir la clave privada con el método RSA.construct(n, e, d, p, q). Una vez tenemos las dos claves, se pueden descifrar cualquier mensaje que esté encriptado con ellas.
+
+Flag: HTB{cracking_pumpkins_and_small_rsa_moduli_for_a_living}
