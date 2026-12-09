@@ -1,0 +1,14 @@
+Instant - Medium 
+
+La máquina tiene abiertos los puertos 22 (ssh) y 80 (http). Una vez accedemos a la web, nos permite descargarnos un apk. Utilizamos apktool para decompilar la aplicación (apktool d aplicacion.apk). 
+En ocasiones en el archivo /res/values/strings.xml se oculta información sensible. buscamos con (grep -r "instant.hbt" --color) para intentar encontrar 
+subdominios y encontramos dos : mywalletv1.instant.htb y swagger-ui.instant.htb. Si accedemos a swagger-ui.instant.htb tenemos una web que nos permite enviar peticiones y leer logs 
+de la API, aunque para enviar peticiones necesitamos introducir un token de autorización. Buscando con (grep -r "Authorization" --color) encontramos un archivo llamado AdminActivities.smali 
+donde encontramos el JWT para acceder como admin. En una sección de la aplicación nos permite leer archivos de un directorio, pero utilizando (../../../../../../etc/passwd) podemos leer el 
+contenido del mismo, lo cual nos confirma que es vulnerable a LFI. En el /etc/passwd vemos un usuario llamado "shirohige". Si hacemos la búsqueda (../../../../../home/shirohige/.ssh/id_rsa) 
+podremos encontrar una clave RSA privada. Con esa clave, puedo conectarme como usuario shirohige mediante ssh (ssh -i id_rsa shirohige@10.129.231.155) y obtener la flag de usuario.
+
+Buscamos archivos de los cuales shirohige sea propietario y que no estén dentro de su directorio home (find / -user shirohige 2>/dev/null | grep -vE "cgroup|shirohige") y 
+encontramos el archivo /opt/backups/Solar-PuTTY/sessions-backup.dat. SolarPutty es un gestor de sesiones SSH y dentro de este archivo se encuentran los datos (incluyendo credenciales) de l
+as sesiones que se han creado. Utilizando una herramienta para desencriptar este archivo (https://gist.github.com/xHacka/052e4b09d893398b04bf8aff5872d0d5) conseguimos 
+la contraseña para root: 12**24nzC!r0c%q12. Hacemos su root y ya tenemos acceso a la flag de root.
