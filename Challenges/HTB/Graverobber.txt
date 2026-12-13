@@ -1,0 +1,13 @@
+Greverobber - Very Easy
+
+
+Tenemos un binario el cual cuando ejecutamos nos aparece el mensaje "We took a wrong turning!" y se termina la ejecución. 
+Para este challenge utilizamos el comando strace el cual nos permite ver todas las llamadas que hace una aplicación a nuestro sistema operativo. 
+Es común utilizarlo para detectar errores como por ejemplo la ausencia de una carpeta necesaria para la aplicación. Si hacemos strace ./robber y nos fijamos en la parte de 
+abajo, aparece este error: 'newfstatat(AT_FDCWD, "H/", 0x7ffe2b80de20, 0) = -1 ENOENT (No existe el fichero o el directorio)'. 
+El error nos indica que no existe la carpeta "H" en el directorio actual. Podemos crear la carpeta "H" y ejecutar otra vez el binario con strace. Ahora nos aparece el 
+error: 'newfstatat(AT_FDCWD, "H/T/", 0x7ffc427a1c50, 0) = -1 ENOENT (No existe el fichero o el directorio)', el cual indica que falta la carpeta "T" dentro de la carpeta "H". 
+Si volvemos a ejecutarlo una vez creada la carpeta "T" nos saldra el mismo error pero con una carpeta más "H/T/B". El error va construyendo la flag poco a poco con las carpetas que faltan. 
+Podría hacerse a mano, pero sería muy tedioso. Por eso lo haremos con un script de python.
+
+También se podría utilizar la herramienta radare2 para resolver este challenge.
