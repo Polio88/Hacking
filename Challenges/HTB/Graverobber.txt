@@ -11,3 +11,4 @@ Si volvemos a ejecutarlo una vez creada la carpeta "T" nos saldra el mismo error
 Podría hacerse a mano, pero sería muy tedioso. Por eso lo haremos con un script de python.
 
 También se podría utilizar la herramienta radare2 para resolver este challenge.
+Flag: HTB{br34k1n9_d0wn_th3_sysc4ll5}
