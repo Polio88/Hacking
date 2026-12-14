@@ -1,0 +1,14 @@
+Cap - Easy
+
+Al realizar el escaneo de puertos, vemos que están abiertos el 21 (FTP), 22 (SSH) y 80 (HTTP). Al acceder a la web, encontramos una sección donde nos deja descargar un archivo
+con todas las consultas de los últimos 5 segundos. Si abrimos el archivo y lo analizamos con tsark (tshark -r 1.cap -Tfields -e tcp.payload 2>/dev/null | xxd -ps -r).
+Cada vez que nosotros intentamos descargar el archivo, la web recopila los últimos 5 segundos y crea la captura, apareciendo en la URL el número de captura que es 
+(http://10.129.149.131/data/1, http://10.129.149.131/data/2, http://[IP]/data/3, etc...). La primera captura tiene el parámetro 1, pero si nosotros introducimos de 
+manera forzada un 0 en la URL nos permite descargar una captura de antes de que nosotros accedieramos a la web (es el momento en el que el usuario ha iniciado sesión).
+Por lo tanto, si buscamos en la captura con tshark encontramos las credenciales del usuario con el que estmos loggeados en la web: nathan - Buck3tH4TF0RM3!
+Con estas credenciales podemos conectarnos a través de SSH (ssh nathan@[IP]) y tendríamos acceso al usuario nathan y a la flag de user.
+
+Para escalar privilegios buscamos las capabilities del usuario (getcap -r / 2>/dev/null) y encontramos esta: /usr/bin/python3.8 = cap_setuid,cap_net_bind_service+eip
+Lo que nos permite es cambiar el uid (identificador de usuario) desde python utilizando la librería os. Por lo tanto si hacemos: python3.8 -c 'import os; os.system("whoami")'
+nos dará  como resultado: 'nathan'. Pero si añadimos python3.8 -c 'import os; os.setuid(0); os.system("whoami")' no da resultado: 'root' ya que es el usuario correspondiente
+al uid 0. Si en vez de 'whoami' hacemos 'bash', desplegaríamos una bash como root y tendriamos acceso a la flag de root.
