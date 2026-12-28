@@ -1,0 +1,62 @@
+MSS - Very Easy
+
+
+El challenge nos da un servidor el cual contiene la flag encriptada con un secreto. El secreto se reparte entre 30 personas y cada persona puede hacer una petición con su parte.
+Una vez todas las partes estén juntas, se obtendrá el número secreto y se podrá descifrar la flag. Nosotros tenemos acceso al código del servidor y podemos ver que el secreto
+se obtiene gracias al polinómio: f(x) = a₁·x + a₂·x² + … + a₃₀·x³⁰ + C. El termino independiente (C) es el número secreto. Lo que vamos a hacer es calcular el secreto
+utilizando números primos y el teorema del resto chino (CRT).
+
+El servidor nos deja hacer solamente 19 peticiones, en las que podemos lanzar cualquier número (n) y el servidor nos devuelve f(n). Si al resultado de f(n) le hacemos % n
+sería lo mismo que hacer C % n ya que C es el único termino del polinomio que no ha sido multiplicado por n. Si hacemos esto con varios números primos, podremos calcular C 
+utilizando sus restos y el CRT. Los números primos (n) deben ser mayores a 1 y menores a 32768 ya que los demás son rechazados por el servidor. No es recomendable utilizar 
+primos pequeños ya que la multiplicación de tododos los primos debe superar 2²⁵⁶ ya que este es el número máximo que puede ser el secreto.
+Una vez tenemos los 19 primos, simplemente utilizamos el CRT para calcular el número secreto.
+Todo esto se puede hacer con el siguiente script de python: 
+
+    import json
+    from hashlib import sha256
+
+    from pwn import process, remote
+    from Crypto.Cipher import AES
+    from Crypto.Util.number import getPrime
+    from Crypto.Util.Padding import unpad
+    from sympy.ntheory.modular import crt
+
+    # 1. Conexión: en local...
+    io = remote('154.57.164.64', 44025) 
+    # ...o contra HTB (comenta la línea de arriba y descomenta esta)
+    # io = remote('IP_DEL_RETO', 1337)   # pon tu IP y tu puerto
+
+    # 2. Elige 19 primos distintos de 15 bits
+    primos = set()
+    while len(primos) < 19:
+        primos.add(getPrime(15))
+    primos = list(primos)
+
+    # 3. Pide un fragmento por cada primo y guarda el resto
+    restos = []
+    for x in primos:
+        peticion = json.dumps({'command': 'get_share', 'x': x})
+        io.sendlineafter(b'query = ', peticion.encode())
+        respuesta = json.loads(io.recvline())
+        restos.append(respuesta['y'] % x)
+
+    # 4. Junta las pistas con el teorema chino del resto
+    secreto = int(crt(primos, restos)[0])
+    print('Secreto:', secreto)
+
+    # 5. Pide la flag cifrada
+    io.sendlineafter(b'query = ', json.dumps({'command': 'encrypt_flag'}).encode())
+    io.recvuntil(b'flag : ')
+    datos = json.loads(io.recvuntil(b'}'))
+
+    # 6. Descífrala
+    clave = sha256(str(secreto).encode()).digest()
+    cipher = AES.new(clave, AES.MODE_CBC, bytes.fromhex(datos['iv']))
+    flag = unpad(cipher.decrypt(bytes.fromhex(datos['enc_flag'])), 16)
+    print(flag.decode())
+
+    io.close()
+
+
+Flag: HTB{sm4ll_thr3sh0ld_n0_pr0bl3m_CRT_ru13s!}
